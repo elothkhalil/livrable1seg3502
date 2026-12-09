@@ -10,4 +10,4 @@ Calculer les événements, les places confirmées et les annulations.
 ## Concepts candidats
 Projection d’utilisation par sentier et période.
 
-Voir le rapport (section 5) pour les invariants et les dépendances.
+Voir le document `docs/livrable-2.md`, section 5, et les fichiers Kotlin de ce paquetage pour les invariants, les agrégats et leurs interfaces. Les implémentations des dépôts et fabriques sont dans les sources de test pour ce livrable.

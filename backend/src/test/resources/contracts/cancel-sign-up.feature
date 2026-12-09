@@ -1,50 +1,95 @@
 # language: fr
 @UC06 @cancelSignUp
-Fonctionnalité: Contrat initial de cancelSignUp
+Fonctionnalité: Contrat exécutable de cancelSignUp
   Interface: CancelSignUp; requête: CancelSignUpQuery.
-  Horloge et identité sont contrôlées par le contexte serveur.
+  Les fixtures sont explicites et toutes les observations interrogent le domaine réel.
 
-  Scénario: Promotion du premier membre admissible
-    Étant donné une randonnée complète avec un confirmé "A" et les attentes "B, C, D" dans cet ordre
-    Et "B" a désormais une adhésion suspendue tandis que "C" et "D" restent admissibles
-    Quand "A" annule avant l'échéance
-    Alors les inscriptions de "A" et "B" sont annulées
-    Et "C" est confirmé et "D" reste en attente
-    Et la randonnée reste complète sans surcapacité
-    Et une notification est prévue pour "B" et "C"
+  Scénario: FIFO, sauter une attente devenue inadmissible
+    Étant donné le contexte métier suivant
+      | capacity | 1 |
+      | confirmed | 1 |
+      | ownConfirmed | true |
+      | waiting | 3 |
+      | status | FULL |
+      | firstWaitingInactive | true |
+    Quand la commande "withdraw" est exécutée
+    Alors les observations métier sont
+      | confirmed | 1 |
+      | waiting | 1 |
+      | cancelled | 2 |
+      | status | FULL |
+      | fifo | 3 |
+      | notifications | 3 |
 
   Scénario: Réouverture sans attente
-    Étant donné une randonnée complète sans liste d'attente
-    Quand un confirmé annule avant l'échéance
-    Alors la randonnée devient ouverte et la transition est auditée
+    Étant donné le contexte métier suivant
+      | capacity | 1 |
+      | confirmed | 1 |
+      | ownConfirmed | true |
+      | status | FULL |
+    Quand la commande "withdraw" est exécutée
+    Alors les observations métier sont
+      | status | OPEN |
+      | confirmed | 0 |
+      | eventKind | HikeStatusChanged |
 
-  Scénario: Retrait d'une entrée en attente
-    Étant donné une randonnée complète avec les attentes "B, C"
-    Quand "B" annule avant l'échéance
-    Alors "C" reste en attente au rang 1
-    Et le nombre de confirmés est inchangé
+  Scénario: Retrait de la liste sans libérer une place
+    Étant donné le contexte métier suivant
+      | confirmed | 2 |
+      | waiting | 2 |
+      | ownWaiting | true |
+      | status | FULL |
+    Quand la commande "withdraw" est exécutée
+    Alors les observations métier sont
+      | status | FULL |
+      | confirmed | 2 |
+      | waiting | 1 |
 
-  Plan du scénario: Refus d'annulation
-    Étant donné une annulation demandée avec <condition>
-    Quand la commande est appelée
-    Alors la demande est refusée sans modifier la liste d'attente
+  Scénario: Refus autre membre
+    Étant donné le contexte métier suivant
+      | confirmed | 1 |
+    Quand la commande "withdraw" est exécutée
+    Alors les observations métier sont
+      | error | FORBIDDEN |
+      | unchanged | true |
 
-    Exemples:
-      | condition                           |
-      | une inscription d'un autre membre   |
-      | une inscription déjà annulée        |
-      | un instant égal à l'échéance         |
-      | une randonnée annulée               |
+  Scénario: Refus déjà annulée
+    Étant donné le contexte métier suivant
+      | ownCancelled | true |
+    Quand la commande "withdraw" est exécutée
+    Alors les observations métier sont
+      | error | ALREADY_CANCELLED |
+      | unchanged | true |
 
-  Scénario: Égalité d'horodatage et annulations concurrentes
-    Étant donné deux attentes admissibles au même instant ordonnées par séquence 10 puis 11
-    Et une randonnée complète avec deux confirmés
-    Quand ces deux confirmés annulent simultanément avant échéance
-    Alors les deux attentes sont promues chacune une seule fois selon leur séquence
-    Et aucun envoi de promotion n'est dupliqué
+  Scénario: Refus échéance égale
+    Étant donné le contexte métier suivant
+      | confirmed | 1 |
+      | ownConfirmed | true |
+      | deadlineOffset | 0 |
+    Quand la commande "withdraw" est exécutée
+    Alors les observations métier sont
+      | error | REGISTRATION_CLOSED |
+      | unchanged | true |
 
-  Scénario: Échéance passée avant le passage de l'ordonnanceur
-    Étant donné une randonnée ouverte dont l'échéance est passée mais pas encore fermée par l'ordonnanceur
-    Et une inscription confirmée du membre à cette randonnée
-    Quand le membre demande l'annulation de son inscription
-    Alors la demande est refusée et l'inscription reste confirmée
+  Scénario: Refus randonnée annulée
+    Étant donné le contexte métier suivant
+      | confirmed | 1 |
+      | ownConfirmed | true |
+      | status | CANCELLED |
+    Quand la commande "withdraw" est exécutée
+    Alors les observations métier sont
+      | error | REGISTRATION_CLOSED |
+      | unchanged | true |
+
+  Scénario: Égalité des instants et deux retraits simultanés
+    Étant donné le contexte métier suivant
+      | confirmed | 2 |
+      | waiting | 2 |
+      | status | FULL |
+    Quand deux confirmations annulent simultanément leur inscription
+    Alors les observations métier sont
+      | confirmed | 2 |
+      | waiting | 0 |
+      | cancelled | 2 |
+      | fifo | 3 |
+      | noDuplicateMessages | true |

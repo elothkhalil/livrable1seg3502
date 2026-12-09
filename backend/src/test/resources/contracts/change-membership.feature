@@ -1,27 +1,62 @@
 # language: fr
 @UC07 @changeMembership
-Fonctionnalité: Contrat initial de changeMembership
+Fonctionnalité: Contrat exécutable de changeMembership
   Interface: UpdateHiker; requête: ChangeMembershipQuery.
-  Horloge et identité sont contrôlées par le contexte serveur.
+  Les fixtures sont explicites et toutes les observations interrogent le domaine réel.
 
-  Plan du scénario: Statut administratif
-    Étant donné un administrateur connecté et un profil de version actuelle
-    Quand il modifie l'adhésion en <statut>
-    Alors le nouveau statut est <statut> et l'auteur est audité
-    Et les inscriptions et les randonnées existantes ne sont pas annulées automatiquement
+  Scénario: Statut ACTIVE
+    Étant donné le contexte métier suivant
+      | role | ADMIN |
+      | newMembership | ACTIVE |
+      | confirmed | 1 |
+      | ownConfirmed | true |
+    Quand la commande "membership" est exécutée
+    Alors les observations métier sont
+      | membership | ACTIVE |
+      | memberVersion | 1 |
+      | confirmed | 1 |
+      | eventKind | MembershipChanged |
 
-    Exemples:
-      | statut    |
-      | ACTIVE    |
-      | EXPIRED   |
-      | SUSPENDED |
+  Scénario: Statut EXPIRED
+    Étant donné le contexte métier suivant
+      | role | ADMIN |
+      | newMembership | EXPIRED |
+      | confirmed | 1 |
+      | ownConfirmed | true |
+    Quand la commande "membership" est exécutée
+    Alors les observations métier sont
+      | membership | EXPIRED |
+      | memberVersion | 1 |
+      | confirmed | 1 |
+      | eventKind | MembershipChanged |
 
-  Scénario: Tentative d'auto-réactivation
-    Étant donné un randonneur connecté à adhésion expirée sans rôle administrateur
-    Quand il appelle le changement d'adhésion vers ACTIVE
-    Alors l'accès est refusé et l'adhésion reste expirée
+  Scénario: Statut SUSPENDED
+    Étant donné le contexte métier suivant
+      | role | ADMIN |
+      | newMembership | SUSPENDED |
+      | confirmed | 1 |
+      | ownConfirmed | true |
+    Quand la commande "membership" est exécutée
+    Alors les observations métier sont
+      | membership | SUSPENDED |
+      | memberVersion | 1 |
+      | confirmed | 1 |
+      | eventKind | MembershipChanged |
 
-  Scénario: Conflit de version
-    Étant donné un administrateur avec une version de profil devenue obsolète
-    Quand il soumet un changement de statut
-    Alors la modification est refusée sans écraser la version actuelle
+  Scénario: Refus auto réactivation
+    Étant donné le contexte métier suivant
+      | membership | EXPIRED |
+      | newMembership | ACTIVE |
+    Quand la commande "membership" est exécutée
+    Alors les observations métier sont
+      | error | FORBIDDEN |
+      | unchanged | true |
+
+  Scénario: Refus version périmée
+    Étant donné le contexte métier suivant
+      | role | ADMIN |
+      | expectedVersion | 1 |
+    Quand la commande "membership" est exécutée
+    Alors les observations métier sont
+      | error | VERSION_CONFLICT |
+      | unchanged | true |

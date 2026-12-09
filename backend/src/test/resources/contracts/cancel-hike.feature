@@ -1,38 +1,97 @@
 # language: fr
 @UC11 @cancelHike
-Fonctionnalité: Contrat initial de cancelHike
+Fonctionnalité: Contrat exécutable de cancelHike
   Interface: CancelHike; requête: CancelHikeQuery.
-  Horloge et identité sont contrôlées par le contexte serveur.
+  Les fixtures sont explicites et toutes les observations interrogent le domaine réel.
 
-  Plan du scénario: Annulation autorisée avant le début
-    Étant donné une randonnée <état> avec des inscriptions confirmées et en attente
-    Et <acteur> connecté avant le début
-    Quand il annule la randonnée avec le motif "Fermeture du sentier"
-    Alors la randonnée et toutes ses inscriptions actives sont annulées atomiquement
-    Et le motif, l'instant et l'auteur sont audités
-    Et chaque ancien inscrit actif a une notification d'annulation avec ce motif
-    Et aucune promotion ni rappel restant n'est envoyé
+  Scénario: Annulation de OPEN
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+      | status | OPEN |
+      | confirmed | 1 |
+      | waiting | 1 |
+    Quand la commande "cancel" est exécutée
+    Alors les observations métier sont
+      | status | CANCELLED |
+      | confirmed | 0 |
+      | waiting | 0 |
+      | cancelled | 2 |
+      | notifications | 2 |
+      | eventKind | HikeCancelled |
 
-    Exemples:
-      | état     | acteur                  |
-      | ouverte  | son organisateur        |
-      | complète | son organisateur        |
-      | fermée   | un administrateur       |
+  Scénario: Annulation de FULL
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+      | status | FULL |
+      | confirmed | 1 |
+      | waiting | 1 |
+    Quand la commande "cancel" est exécutée
+    Alors les observations métier sont
+      | status | CANCELLED |
+      | confirmed | 0 |
+      | waiting | 0 |
+      | cancelled | 2 |
+      | notifications | 2 |
+      | eventKind | HikeCancelled |
 
-  Plan du scénario: Refus d'annulation d'événement
-    Étant donné une demande d'annulation avec <défaut>
-    Quand l'acteur soumet la commande
-    Alors la randonnée et les inscriptions restent inchangées
+  Scénario: Annulation de CLOSED
+    Étant donné le contexte métier suivant
+      | role | ADMIN |
+      | status | CLOSED |
+      | confirmed | 1 |
+      | waiting | 1 |
+    Quand la commande "cancel" est exécutée
+    Alors les observations métier sont
+      | status | CANCELLED |
+      | confirmed | 0 |
+      | waiting | 0 |
+      | cancelled | 2 |
+      | notifications | 2 |
+      | eventKind | HikeCancelled |
 
-    Exemples:
-      | défaut                                 |
-      | un organisateur différent sans rôle administrateur |
-      | un motif vide                          |
-      | un instant égal au début               |
-      | une randonnée terminée                 |
+  Scénario: Refus autre chef
+    Étant donné le contexte métier suivant
+      | role | HIKER |
+    Quand la commande "cancel" est exécutée
+    Alors les observations métier sont
+      | error | FORBIDDEN |
+      | unchanged | true |
 
-  Scénario: Rejeu malgré panne de messagerie
-    Étant donné une annulation réussie dont les courriels sont en attente
-    Quand la même annulation est rejouée
-    Alors aucune nouvelle transition ni notification logique n'est créée
-    Et les notifications initiales peuvent être reprises
+  Scénario: Refus motif vide
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+      | reason |  |
+    Quand la commande "cancel" est exécutée
+    Alors les observations métier sont
+      | error | REASON_REQUIRED |
+      | unchanged | true |
+
+  Scénario: Refus début atteint
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+      | startOffset | 0 |
+    Quand la commande "cancel" est exécutée
+    Alors les observations métier sont
+      | error | ALREADY_STARTED |
+      | unchanged | true |
+
+  Scénario: Refus terminée
+    Étant donné le contexte métier suivant
+      | role | ADMIN |
+      | status | FINISHED |
+    Quand la commande "cancel" est exécutée
+    Alors les observations métier sont
+      | error | ALREADY_STARTED |
+      | unchanged | true |
+
+  Scénario: Rejeu et panne messagerie
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+      | confirmed | 1 |
+      | mail | false |
+      | replay | true |
+    Quand la commande "cancel" est exécutée
+    Alors les observations métier sont
+      | status | CANCELLED |
+      | notifications | 1 |
+      | pending | 1 |
