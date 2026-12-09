@@ -10,7 +10,7 @@
 | Professeur | Kalenji Kalala, selon l’orthographe communiquée par l’équipe |
 | Livrable | 2 - Domaine |
 | Date | 9 décembre 2026 |
-| Dépôt | https://github.com/elothkhalil/livrable1seg3502 |
+| Dépôt | https://github.com/elothkhalil/seg3502 |
 
 | Membre | Numéro étudiant | GitHub |
 | --- | --- | --- |
