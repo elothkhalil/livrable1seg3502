@@ -48,4 +48,4 @@ Le workflow **Contrats CAR-HMS** se déclenche uniquement via `workflow_dispatch
 
 Les ports de production restent sans implémentation, conformément au périmètre du livrable 2 : pas de persistance réelle, pas de transport réseau réel ni de hachage de production. Les garanties transactionnelles et de concurrence sont vérifiées sur des doubles; les futures bases de données et les reprises réseau devront préserver ces garanties. La livraison exactement une fois d’un courriel chez un fournisseur externe n’est pas démontrée.
 
-L’équipe doit vérifier le nom d’utilisateur GitHub du second membre et confirmer que le tableau de responsabilités correspond à ses contributions effectivement réalisées. Le PDF de consignes mentionne « Dimanche 4 Décembre » alors que le 4 décembre 2026 est un vendredi; la date applicable doit être confirmée auprès du cours.
+La contribution globale est de 50 % par membre. Le nom d’utilisateur GitHub du second membre reste à renseigner. Le PDF de consignes mentionne « Dimanche 4 Décembre » alors que le 4 décembre 2026 est un vendredi; la date applicable doit être confirmée auprès du cours.

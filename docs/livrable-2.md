@@ -23,13 +23,14 @@ Ce document présente au client, à l’équipe et à l’évaluateur le modèle
 
 ## 3. Équipe et responsabilités
 
-La répartition retenue reprend les responsabilités définies par l’équipe; elle doit être validée par les membres au regard de leur participation effective au livrable 2. Aucun nombre d’heures ni pourcentage n’est inventé.
+La contribution globale est répartie également entre les deux membres : **50 % chacun**.
 
-| Membre | Responsabilités de préparation et de revue |
-| --- | --- |
-| Mohamed Khalil EL OTHMANI | Exigences, hypothèses, documentation des agrégats et des collaborations, cohérence du rapport, dépôt et preuves d’intégration. |
-| Mohamed Khalil Mehdaoui | Interfaces et implémentations Kotlin, DTO, étapes Cucumber, stubs, compilation et cohérence entre commandes et contrats. |
-| Les deux membres | Revue des cas d’utilisation, analyse des résultats, vérification de l’adéquation du document au code et relecture finale. |
+| Membre | Contribution | Responsabilités de préparation et de revue |
+| --- | --- | --- |
+| Mohamed Khalil EL OTHMANI | 50 % | Exigences, hypothèses, documentation des agrégats et des collaborations, cohérence du rapport, dépôt et preuves d’intégration. |
+| Mohamed Khalil Mehdaoui | 50 % | Interfaces et implémentations Kotlin, DTO, étapes Cucumber, stubs, compilation et cohérence entre commandes et contrats. |
+
+Travail commun : revue des cas d’utilisation, analyse des résultats, vérification de l’adéquation du document au code et relecture finale.
 
 ## 4. Hypothèses et décisions de conception
 
