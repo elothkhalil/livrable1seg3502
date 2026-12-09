@@ -39,7 +39,7 @@ Les tests exécutent réellement `CairnApplication`, les façades et les entité
 Le workflow **Contrats CAR-HMS** se déclenche uniquement via `workflow_dispatch`, s’exécute sous Java 17, expire après 15 minutes et conserve les rapports 90 jours même si le job échoue. Il est installé sur `main` et n’est pas déclenché à chaque push.
 
 - [Première exécution distante conservée](https://github.com/elothkhalil/livrable1seg3502/actions/runs/48305624277) : échec avec étapes non définies, au stade de l’infrastructure initiale.
-- Exécution de validation de l’implémentation : lien ajouté après son résultat effectif.
+- [Validation distante réussie de l’implémentation](https://github.com/elothkhalil/livrable1seg3502/actions/runs/48307017894) : 119 scénarios Cucumber et 4 tests JUnit, tous réussis sur le commit `c8fe9ef8326ee8c5e728029f6ce138518e1a242b`.
 
 **Limite du bonus :** le premier échec distant à étapes absentes ne remplit pas la preuve exigée d’étapes et stubs compilants face à des réalisations de cas d’utilisation vides. Il est conservé pour la traçabilité; aucun bonus TDD n’est revendiqué sur cette base et aucun historique d’exécution n’est fabriqué ou supprimé.
 
