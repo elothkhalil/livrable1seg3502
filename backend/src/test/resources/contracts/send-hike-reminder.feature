@@ -1,49 +1,150 @@
 # language: fr
 @UC09 @sendHikeReminder
-Fonctionnalité: Contrat initial de sendHikeReminder
+Fonctionnalité: Contrat exécutable de sendHikeReminder
   Interface: SendHikeReminder; requête: SendHikeReminderQuery.
-  Horloge et identité sont contrôlées par le contexte serveur.
+  Les fixtures sont explicites et toutes les observations interrogent le domaine réel.
 
-  Plan du scénario: Contenu météorologique
-    Étant donné une randonnée non annulée débutant dans exactement 24 heures
-    Et un membre confirmé sans rappel remis
-    Et le service météo retourne <prévision>
-    Quand l'ordonnanceur demande le rappel
-    Alors le membre reçoit date, heure, sentier et point de départ
-    Et le courriel <avertissement>
+  Scénario: Prévision RAIN, panne False
+    Étant donné le contexte métier suivant
+      | role | SYSTEM |
+      | startOffset | 86400 |
+      | confirmed | 1 |
+      | weather | RAIN |
+      | weatherFails | false |
+    Quand la commande "remind" est exécutée
+    Alors les observations métier sont
+      | reminders | 1 |
+      | warning | true |
+      | sent | 1 |
+      | reminderContents | true |
 
-    Exemples:
-      | prévision              | avertissement                     |
-      | pluie                  | contient un avertissement de pluie|
-      | neige                  | contient un avertissement de neige|
-      | temps sec              | ne contient aucun avertissement   |
-      | indisponibilité        | ne contient aucun avertissement   |
+  Scénario: Prévision SNOW, panne False
+    Étant donné le contexte métier suivant
+      | role | SYSTEM |
+      | startOffset | 86400 |
+      | confirmed | 1 |
+      | weather | SNOW |
+      | weatherFails | false |
+    Quand la commande "remind" est exécutée
+    Alors les observations métier sont
+      | reminders | 1 |
+      | warning | true |
+      | sent | 1 |
+      | reminderContents | true |
 
-  Scénario: Sélection et déduplication
-    Étant donné une randonnée avec un confirmé, un membre en attente et une inscription annulée
-    Quand deux passages de rappel sont exécutés à partir du seuil des 24 heures
-    Alors seul le confirmé reçoit une intention de rappel unique
+  Scénario: Prévision NONE, panne False
+    Étant donné le contexte métier suivant
+      | role | SYSTEM |
+      | startOffset | 86400 |
+      | confirmed | 1 |
+      | weather | NONE |
+      | weatherFails | false |
+    Quand la commande "remind" est exécutée
+    Alors les observations métier sont
+      | reminders | 1 |
+      | warning | false |
+      | sent | 1 |
+      | reminderContents | true |
 
-  Scénario: Panne de messagerie et reprise
-    Étant donné un rappel exigible et une messagerie indisponible
-    Quand le rappel est demandé puis repris avant le début après rétablissement
-    Alors l'intention reste en attente jusqu'à remise puis est marquée remise
-    Et aucune seconde intention logique n'est créée
+  Scénario: Prévision NONE, panne True
+    Étant donné le contexte métier suivant
+      | role | SYSTEM |
+      | startOffset | 86400 |
+      | confirmed | 1 |
+      | weather | NONE |
+      | weatherFails | true |
+    Quand la commande "remind" est exécutée
+    Alors les observations métier sont
+      | reminders | 1 |
+      | warning | false |
+      | sent | 1 |
+      | reminderContents | true |
+
+  Scénario: Destinataires confirmés et déduplication
+    Étant donné le contexte métier suivant
+      | role | SYSTEM |
+      | startOffset | 86400 |
+      | confirmed | 1 |
+      | waiting | 1 |
+      | ownCancelled | true |
+      | replay | true |
+    Quand la commande "remind" est exécutée
+    Alors les observations métier sont
+      | reminders | 1 |
+      | sent | 1 |
+      | noDuplicateMessages | true |
+
+  Scénario: Panne et reprise de remise
+    Étant donné le contexte métier suivant
+      | role | SYSTEM |
+      | startOffset | 86400 |
+      | confirmed | 1 |
+      | mail | false |
+    Quand la commande "remind" est exécutée
+    Et la messagerie revient et les notifications sont reprises
+    Alors les observations métier sont
+      | reminders | 1 |
+      | pending | 0 |
+      | sent | 1 |
+      | noDuplicateMessages | true |
 
   Scénario: Confirmation tardive et annulation avant remise
-    Étant donné un membre confirmé 10 heures avant le départ
-    Quand le rappel est préparé puis la randonnée annulée avant sa remise
-    Alors aucun rappel n'est remis
-    Et la notification d'annulation est conservée
+    Étant donné le contexte métier suivant
+      | role | SYSTEM |
+      | startOffset | 36000 |
+      | confirmed | 1 |
+      | mail | false |
+    Quand la commande "remind" est exécutée
+    Et la randonnée est annulée avant la remise du rappel
+    Alors les observations métier sont
+      | remindersSent | 0 |
+      | status | CANCELLED |
 
-  Plan du scénario: Aucun rappel hors fenêtre
-    Étant donné une randonnée <condition>
-    Quand le rappel est demandé
-    Alors aucun rappel n'est envoyé
+  Scénario: Aucun rappel trop tôt
+    Étant donné le contexte métier suivant
+      | role | SYSTEM |
+      | startOffset | 90000 |
+      | confirmed | 1 |
+    Quand la commande "remind" est exécutée
+    Alors les observations métier sont
+      | reminders | 0 |
+      | sent | 0 |
 
-    Exemples:
-      | condition                |
-      | débutant dans 25 heures   |
-      | annulée                  |
-      | déjà commencée           |
-      | sans membre confirmé     |
+  Scénario: Aucun rappel annulée
+    Étant donné le contexte métier suivant
+      | role | SYSTEM |
+      | status | CANCELLED |
+      | startOffset | 86400 |
+      | confirmed | 1 |
+    Quand la commande "remind" est exécutée
+    Alors les observations métier sont
+      | reminders | 0 |
+      | sent | 0 |
+
+  Scénario: Aucun rappel déjà commencée
+    Étant donné le contexte métier suivant
+      | role | SYSTEM |
+      | startOffset | 0 |
+      | confirmed | 1 |
+    Quand la commande "remind" est exécutée
+    Alors les observations métier sont
+      | reminders | 0 |
+      | sent | 0 |
+
+  Scénario: Aucun rappel sans confirmé
+    Étant donné le contexte métier suivant
+      | role | SYSTEM |
+      | startOffset | 86400 |
+    Quand la commande "remind" est exécutée
+    Alors les observations métier sont
+      | reminders | 0 |
+      | sent | 0 |
+
+  Scénario: Appel humain interdit
+    Étant donné le contexte métier suivant
+      | startOffset | 86400 |
+      | confirmed | 1 |
+    Quand la commande "remind" est exécutée
+    Alors les observations métier sont
+      | error | FORBIDDEN |
+      | unchanged | true |

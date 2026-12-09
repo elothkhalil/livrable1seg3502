@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-09",
+  "command": "./gradlew test --no-daemon --console=plain",
+  "java": "Eclipse Temurin 17.0.21.1+2",
+  "gradle": "8.12",
+  "suites": [
+    {
+      "name": "ca.cairn.carhms.domain.DomainProjectionTest",
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "ca.cairn.carhms.contracts.RunContractsTest",
+      "tests": "119",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    }
+  ],
+  "total_tests": 123,
+  "mermaid_diagrams_parsed": 30
+}

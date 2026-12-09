@@ -11,7 +11,7 @@ for key in m['subdomains']:
  p=src/'domain'/key/'README.md'
  assert p.is_file() and len(p.read_text())>100,p
  checks+=1
-assert len(list((src/'domain').iterdir()))==7
+assert len([p for p in (src/'domain').iterdir() if p.is_dir()])==7
 assert len(list((src/'application/usecases').glob('*.kt')))==9
 assert len(list(contracts.glob('*.feature')))==11
 scenarios=0; examples=0

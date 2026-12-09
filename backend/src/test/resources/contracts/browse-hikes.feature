@@ -1,37 +1,111 @@
 # language: fr
 @UC01 @browseHikes
-Fonctionnalité: Contrat initial de browseHikes
+Fonctionnalité: Contrat exécutable de browseHikes
   Interface: BrowseHikes; requête: BrowseHikesQuery.
-  Horloge et identité sont contrôlées par le contexte serveur.
+  Les fixtures sont explicites et toutes les observations interrogent le domaine réel.
 
-  Scénario: Consultation publique filtrée et triée
-    Étant donné une randonnée ouverte "A" le "2026-11-10" sur "Sentier A" de difficulté "facile"
-    Et une randonnée ouverte "B" le "2026-11-09" sur "Sentier A" de difficulté "facile"
-    Et une randonnée annulée "C" sur "Sentier A"
-    Quand un visiteur recherche "Sentier A" sans inclure les randonnées complètes
-    Alors les résultats sont "B, A" dans cet ordre
-    Et chaque résultat indique le départ et le nombre de places restantes
-    Et aucun résultat ne contient de courriel ou de liste de participants
-    Et aucune donnée métier n'est modifiée
+  Scénario: Consultation publique sans données privées
+    Étant donné le contexte métier suivant
+      | role | VISITOR |
+    Quand la commande "browse" est exécutée
+    Alors les observations métier sont
+      | error | NONE |
+      | resultSize | 1 |
+      | remaining | 2 |
+      | noPrivateData | true |
+      | chronological | true |
+      | unchanged | true |
 
-  Scénario: Accès à une randonnée complète pour rejoindre sa liste d'attente
-    Étant donné une randonnée complète avant son échéance
-    Quand un membre connecté recherche en incluant les randonnées complètes
-    Alors cette randonnée apparaît avec 0 place restante
+  Scénario: Complète consultable après connexion
+    Étant donné le contexte métier suivant
+      | includeFull | true |
+      | confirmed | 2 |
+      | status | FULL |
+    Quand la commande "browse" est exécutée
+    Alors les observations métier sont
+      | resultSize | 1 |
+      | remaining | 0 |
 
-  Scénario: Refus de consultation publique des complètes
-    Étant donné un visiteur sans session
-    Quand il recherche en incluant les randonnées complètes
-    Alors la demande est refusée sans révéler les randonnées complètes
+  Scénario: Complète exclue par défaut
+    Étant donné le contexte métier suivant
+      | role | VISITOR |
+      | confirmed | 2 |
+      | status | FULL |
+    Quand la commande "browse" est exécutée
+    Alors les observations métier sont
+      | resultSize | 0 |
 
-  Scénario: Personnalisation du niveau sans modifier l'accès public
-    Étant donné un membre connecté de niveau "intermédiaire" et d'adhésion "expirée"
-    Et une randonnée ouverte de difficulté "difficile"
-    Quand ce membre consulte les randonnées
-    Alors cette randonnée est marquée compatible avec son niveau
-    Mais l'inscription est signalée indisponible à cause de son adhésion
+  Scénario: Filtre des complètes protégé
+    Étant donné le contexte métier suivant
+      | role | VISITOR |
+      | includeFull | true |
+    Quand la commande "browse" est exécutée
+    Alors les observations métier sont
+      | error | UNAUTHENTICATED |
+      | unchanged | true |
 
-  Scénario: Aucun résultat et CCN indisponible
-    Étant donné un instantané local CCN et un service CCN indisponible
-    Quand un visiteur cherche un nom de sentier absent
-    Alors une liste vide est retournée avec la date des données locales
+  Scénario: Personnalisation séparée de l’adhésion
+    Étant donné le contexte métier suivant
+      | skill | 2 |
+      | difficulty | 3 |
+      | membership | EXPIRED |
+    Quand la commande "browse" est exécutée
+    Alors les observations métier sont
+      | resultSize | 1 |
+      | levelCompatible | true |
+      | membershipAllows | false |
+
+  Scénario: Recherche vide, cache local utilisable
+    Étant donné le contexte métier suivant
+      | search | absent |
+      | cache | false |
+    Quand la commande "browse" est exécutée
+    Alors les observations métier sont
+      | resultSize | 0 |
+      | unchanged | true |
+
+  Scénario: État invisible CLOSED
+    Étant donné le contexte métier suivant
+      | status | CLOSED |
+    Quand la commande "browse" est exécutée
+    Alors les observations métier sont
+      | resultSize | 0 |
+
+  Scénario: État invisible CANCELLED
+    Étant donné le contexte métier suivant
+      | status | CANCELLED |
+    Quand la commande "browse" est exécutée
+    Alors les observations métier sont
+      | resultSize | 0 |
+
+  Scénario: État invisible FINISHED
+    Étant donné le contexte métier suivant
+      | status | FINISHED |
+    Quand la commande "browse" est exécutée
+    Alors les observations métier sont
+      | resultSize | 0 |
+
+  Scénario: Échéance dépassée avant ordonnanceur
+    Étant donné le contexte métier suivant
+      | deadlineOffset | 0 |
+    Quand la commande "browse" est exécutée
+    Alors les observations métier sont
+      | resultSize | 0 |
+
+  Scénario: Filtre de difficulté
+    Étant donné le contexte métier suivant
+      | filterDifficulty | 4 |
+    Quand la commande "browse" est exécutée
+    Alors les observations métier sont
+      | resultSize | 0 |
+
+  Scénario: Tri réel de plusieurs événements et exclusion des annulés
+    Étant donné le contexte métier suivant
+      | role | VISITOR |
+      | multipleHikes | true |
+    Quand la commande "browse" est exécutée
+    Alors les observations métier sont
+      | resultSize | 2 |
+      | resultTitles | B,Randonnée A |
+      | chronological | true |
+      | unchanged | true |

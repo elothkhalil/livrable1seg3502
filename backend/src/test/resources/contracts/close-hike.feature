@@ -1,27 +1,73 @@
 # language: fr
 @UC08 @closeHike
-Fonctionnalité: Contrat initial de closeHike
+Fonctionnalité: Contrat exécutable de closeHike
   Interface: CloseHike; requête: CloseHikeQuery.
-  Horloge et identité sont contrôlées par le contexte serveur.
+  Les fixtures sont explicites et toutes les observations interrogent le domaine réel.
 
-  Plan du scénario: Fermeture à l'échéance
-    Étant donné une randonnée <état> d'échéance "2026-11-10T15:00:00Z"
-    Et l'horloge serveur indique "2026-11-10T15:00:00Z"
-    Quand l'ordonnanceur appelle la fermeture
-    Alors la randonnée devient fermée avec auteur SYSTEM et cause échéance
-    Et les inscriptions existantes restent inchangées
+  Scénario: Fermeture de OPEN
+    Étant donné le contexte métier suivant
+      | role | SYSTEM |
+      | status | OPEN |
+      | deadlineOffset | 0 |
+    Quand la commande "close" est exécutée
+    Alors les observations métier sont
+      | status | CLOSED |
+      | auditActor | SYSTEM |
+      | eventKind | HikeStatusChanged |
 
-    Exemples:
-      | état     |
-      | ouverte  |
-      | complète |
+  Scénario: Fermeture de FULL
+    Étant donné le contexte métier suivant
+      | role | SYSTEM |
+      | status | FULL |
+      | deadlineOffset | 0 |
+    Quand la commande "close" est exécutée
+    Alors les observations métier sont
+      | status | CLOSED |
+      | auditActor | SYSTEM |
+      | eventKind | HikeStatusChanged |
 
-  Scénario: Fermeture anticipée
-    Étant donné une randonnée dont l'échéance est future
-    Quand l'ordonnanceur appelle la fermeture
-    Alors la fermeture est refusée sans transition
+  Scénario: Fermeture anticipée interdite
+    Étant donné le contexte métier suivant
+      | role | SYSTEM |
+    Quand la commande "close" est exécutée
+    Alors les observations métier sont
+      | error | TOO_EARLY |
+      | unchanged | true |
 
-  Scénario: Rejeu et état terminal
-    Étant donné une randonnée déjà fermée, annulée ou terminée
-    Quand l'ordonnanceur appelle deux fois la fermeture
-    Alors aucun changement d'état ni événement d'audit supplémentaire n'est créé
+  Scénario: Fermeture humaine interdite
+    Étant donné le contexte métier suivant
+      | role | HIKER |
+    Quand la commande "close" est exécutée
+    Alors les observations métier sont
+      | error | FORBIDDEN |
+      | unchanged | true |
+
+  Scénario: Rejeu sur CLOSED
+    Étant donné le contexte métier suivant
+      | role | SYSTEM |
+      | status | CLOSED |
+      | replay | true |
+    Quand la commande "close" est exécutée
+    Alors les observations métier sont
+      | status | CLOSED |
+      | events | 0 |
+
+  Scénario: Rejeu sur CANCELLED
+    Étant donné le contexte métier suivant
+      | role | SYSTEM |
+      | status | CANCELLED |
+      | replay | true |
+    Quand la commande "close" est exécutée
+    Alors les observations métier sont
+      | status | CANCELLED |
+      | events | 0 |
+
+  Scénario: Rejeu sur FINISHED
+    Étant donné le contexte métier suivant
+      | role | SYSTEM |
+      | status | FINISHED |
+      | replay | true |
+    Quand la commande "close" est exécutée
+    Alors les observations métier sont
+      | status | FINISHED |
+      | events | 0 |

@@ -24,7 +24,7 @@ dependencies {
 tasks.withType<Test> {
     useJUnitPlatform {
         // The suite engine delegates to Cucumber; avoid root-engine double discovery.
-        includeEngines("junit-platform-suite")
+        includeEngines("junit-platform-suite", "junit-jupiter")
     }
     workingDir = projectDir
     testLogging {
@@ -32,4 +32,4 @@ tasks.withType<Test> {
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.SHORT
     }
 }
-// Steps, stubs and domain implementations will follow the team's approved design.
+// Domain contracts use test-only ports and factories; production adapters follow in deliverable 3.

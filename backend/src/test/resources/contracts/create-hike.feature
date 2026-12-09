@@ -1,54 +1,224 @@
 # language: fr
 @UC10 @createHike
-Fonctionnalité: Contrat initial de createHike
+Fonctionnalité: Contrat exécutable de createHike
   Interface: CreateHike; requête: CreateHikeQuery.
-  Horloge et identité sont contrôlées par le contexte serveur.
+  Les fixtures sont explicites et toutes les observations interrogent le domaine réel.
 
-  Scénario: Création valide et certification à sa borne d'expiration
-    Étant donné un chef actif approuvé de niveau "avancé"
-    Et sa certification couvre la date locale "2026-11-15" et expire ce jour-là
-    Et un sentier CCN autorisé de difficulté "difficile" ouvert toute l'année
-    Et une horloge au "2026-10-22T12:00:00Z"
-    Quand il crée une randonnée débutant le "2026-11-15T15:00:00Z" de durée 120 minutes et capacité 8
-    Et fixe l'échéance au "2026-11-01T15:00:00Z"
-    Alors une randonnée ouverte identifiée de façon unique est enregistrée
-    Et le chef courant et la référence CCN horodatée sont conservés
-    Et la transition de création indique le chef comme auteur
+  Scénario: Création valide avec expiration le jour même
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+      | expires | 2026-11-03 |
+      | deadlineOffset | 86400 |
+    Quand la commande "create" est exécutée
+    Alors les observations métier sont
+      | error | NONE |
+      | hikesAdded | 1 |
+      | factoryHike | 1 |
+      | eventKind | HikeCreated |
 
-  Plan du scénario: Rejet des invariants
-    Étant donné une demande de création avec <défaut>
-    Quand un organisateur soumet la demande
-    Alors aucune randonnée n'est créée et la cause est indiquée
+  Scénario: Échéance exactement quatorze jours avant le début
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+      | startOffset | 1296000 |
+      | deadlineOffset | 86400 |
+    Quand la commande "create" est exécutée
+    Alors les observations métier sont
+      | hikesAdded | 1 |
 
-    Exemples:
-      | défaut                                            |
-      | un appelant non organisateur                      |
-      | une adhésion suspendue du chef                    |
-      | un certificat expirant la veille de la randonnée   |
-      | un certificat délivré après la randonnée           |
-      | un niveau de chef inférieur à la difficulté        |
-      | un sentier non CCN                                |
-      | un sentier interdisant la randonnée                |
-      | une date hors saison                              |
-      | une saison non annuelle sans calendrier validé     |
-      | une échéance 14 jours et 1 seconde avant le début   |
-      | une échéance égale au début                        |
-      | une échéance déjà atteinte à la création            |
-      | une capacité nulle                                 |
-      | une durée négative                                 |
-      | un titre vide                                     |
+  Scénario: Refus anonyme
+    Étant donné le contexte métier suivant
+      | role | VISITOR |
+    Quand la commande "create" est exécutée
+    Alors les observations métier sont
+      | error | UNAUTHENTICATED |
+      | unchanged | true |
 
-  Plan du scénario: Service CCN indisponible
-    Étant donné le service CCN indisponible et <cache>
-    Quand un chef soumet une création autrement valide
-    Alors <résultat>
+  Scénario: Refus non chef
+    Étant donné le contexte métier suivant
+      | role | HIKER |
+    Quand la commande "create" est exécutée
+    Alors les observations métier sont
+      | error | ORGANIZER_INELIGIBLE |
+      | unchanged | true |
 
-    Exemples:
-      | cache                             | résultat                                             |
-      | un instantané validé utilisable    | la randonnée est créée à partir de cet instantané    |
-      | aucun instantané utilisable        | seule la création est refusée sans bloquer la lecture|
+  Scénario: Refus adhésion suspendue
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+      | chefMembership | SUSPENDED |
+    Quand la commande "create" est exécutée
+    Alors les observations métier sont
+      | error | ORGANIZER_INELIGIBLE |
+      | unchanged | true |
 
-  Scénario: Rejeu de requête
-    Étant donné une demande de création valide déjà acceptée
-    Quand la même clé de requête est rejouée
-    Alors le même identifiant est retourné et aucune seconde randonnée n'est créée
+  Scénario: Refus certification absente
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+      | noCertificate | true |
+    Quand la commande "create" est exécutée
+    Alors les observations métier sont
+      | error | ORGANIZER_INELIGIBLE |
+      | unchanged | true |
+
+  Scénario: Refus certificat expire la veille
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+      | expires | 2026-11-02 |
+    Quand la commande "create" est exécutée
+    Alors les observations métier sont
+      | error | ORGANIZER_INELIGIBLE |
+      | unchanged | true |
+
+  Scénario: Refus délivrance après randonnée
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+      | issued | 2026-11-04 |
+    Quand la commande "create" est exécutée
+    Alors les observations métier sont
+      | error | ORGANIZER_INELIGIBLE |
+      | unchanged | true |
+
+  Scénario: Refus niveau du chef
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+      | chefLevel | 1 |
+    Quand la commande "create" est exécutée
+    Alors les observations métier sont
+      | error | ORGANIZER_INELIGIBLE |
+      | unchanged | true |
+
+  Scénario: Refus hors CCN
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+      | trail | absent |
+    Quand la commande "create" est exécutée
+    Alors les observations métier sont
+      | error | TRAIL_UNAVAILABLE |
+      | unchanged | true |
+
+  Scénario: Refus hors région
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+      | region | OTHER |
+    Quand la commande "create" est exécutée
+    Alors les observations métier sont
+      | error | TRAIL_FORBIDDEN |
+      | unchanged | true |
+
+  Scénario: Refus interdit
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+      | permitted | false |
+    Quand la commande "create" est exécutée
+    Alors les observations métier sont
+      | error | TRAIL_FORBIDDEN |
+      | unchanged | true |
+
+  Scénario: Refus hors saison
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+      | allYear | false |
+      | seasonKnown | true |
+    Quand la commande "create" est exécutée
+    Alors les observations métier sont
+      | error | TRAIL_FORBIDDEN |
+      | unchanged | true |
+
+  Scénario: Refus saison inconnue
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+      | allYear | false |
+    Quand la commande "create" est exécutée
+    Alors les observations métier sont
+      | error | TRAIL_FORBIDDEN |
+      | unchanged | true |
+
+  Scénario: Refus quatorze jours plus une seconde
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+      | startOffset | 1296001 |
+      | deadlineOffset | 86400 |
+    Quand la commande "create" est exécutée
+    Alors les observations métier sont
+      | error | INVALID_DATES |
+      | unchanged | true |
+
+  Scénario: Refus échéance égale début
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+      | deadlineOffset | 172800 |
+    Quand la commande "create" est exécutée
+    Alors les observations métier sont
+      | error | INVALID_DATES |
+      | unchanged | true |
+
+  Scénario: Refus échéance passée
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+      | deadlineOffset | 0 |
+    Quand la commande "create" est exécutée
+    Alors les observations métier sont
+      | error | INVALID_DATES |
+      | unchanged | true |
+
+  Scénario: Refus capacité nulle
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+      | capacity | 0 |
+    Quand la commande "create" est exécutée
+    Alors les observations métier sont
+      | error | INVALID_HIKE |
+      | unchanged | true |
+
+  Scénario: Refus durée négative
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+      | duration | -1 |
+    Quand la commande "create" est exécutée
+    Alors les observations métier sont
+      | error | INVALID_HIKE |
+      | unchanged | true |
+
+  Scénario: Refus titre vide
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+      | title |  |
+    Quand la commande "create" est exécutée
+    Alors les observations métier sont
+      | error | INVALID_HIKE |
+      | unchanged | true |
+
+  Scénario: Refus cache absent
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+      | cache | false |
+    Quand la commande "create" est exécutée
+    Alors les observations métier sont
+      | error | TRAIL_UNAVAILABLE |
+      | unchanged | true |
+
+  Scénario: Refus émetteur indisponible
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+      | failPublish | true |
+    Quand la commande "create" est exécutée
+    Alors les observations métier sont
+      | error | PUBLISH_FAILED |
+      | unchanged | true |
+
+  Scénario: Rejeu conserve identifiant et compte
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+      | replay | true |
+    Quand la commande "create" est exécutée
+    Alors les observations métier sont
+      | hikesAdded | 1 |
+      | factoryHike | 1 |
+
+  Scénario: Même requestId mais contenu différent
+    Étant donné le contexte métier suivant
+      | role | ORGANIZER |
+    Quand le même identifiant de requête est réutilisé avec un contenu différent
+    Alors les observations métier sont
+      | error | REQUEST_CONFLICT |
+      | hikesAdded | 1 |
+      | factoryHike | 1 |

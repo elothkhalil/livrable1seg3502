@@ -1,29 +1,64 @@
 # language: fr
 @UC07 @updateProfile
-Fonctionnalité: Contrat initial de updateProfile
+Fonctionnalité: Contrat exécutable de updateProfile
   Interface: UpdateHiker; requête: UpdateProfileQuery.
-  Horloge et identité sont contrôlées par le contexte serveur.
+  Les fixtures sont explicites et toutes les observations interrogent le domaine réel.
 
-  Scénario: Mise à jour par le propriétaire
-    Étant donné un membre connecté et la version actuelle de son profil
-    Quand il soumet des coordonnées, une naissance et un niveau valides
-    Alors son profil est mis à jour et sa version augmente
-    Et son adhésion, ses rôles et sa certification sont inchangés
+  Scénario: Modification limitée au profil
+    Étant donné le contexte métier suivant
+      | role | HIKER |
+    Quand la commande "profile" est exécutée
+    Alors les observations métier sont
+      | memberVersion | 1 |
+      | membership | ACTIVE |
+      | eventKind | ProfileUpdated |
 
-  Plan du scénario: Validation du profil
-    Étant donné une mise à jour du profil avec <défaut>
-    Quand le membre soumet la modification
-    Alors la modification est refusée et l'ancien profil est conservé
+  Scénario: Refus urgence invalide
+    Étant donné le contexte métier suivant
+      | emergencyPhone |  |
+    Quand la commande "profile" est exécutée
+    Alors les observations métier sont
+      | error | INVALID_CONTACT |
+      | unchanged | true |
 
-    Exemples:
-      | défaut                                |
-      | un contact d'urgence sans téléphone   |
-      | une date de naissance future          |
-      | une version obsolète                  |
-      | une nouvelle minorité sans décharge du tuteur |
-      | une session absente                   |
+  Scénario: Refus naissance future
+    Étant donné le contexte métier suivant
+      | futureBirth | true |
+    Quand la commande "profile" est exécutée
+    Alors les observations métier sont
+      | error | INVALID_BIRTH |
+      | unchanged | true |
 
-  Scénario: Preuve de tuteur lors d'une correction de naissance
-    Étant donné un membre dont la naissance corrigée indique 17 ans
-    Quand il soumet le profil avec une décharge acceptée par un tuteur nommé
-    Alors le profil et la preuve versionnée sont conservés ensemble
+  Scénario: Refus version périmée
+    Étant donné le contexte métier suivant
+      | expectedVersion | 1 |
+    Quand la commande "profile" est exécutée
+    Alors les observations métier sont
+      | error | VERSION_CONFLICT |
+      | unchanged | true |
+
+  Scénario: Refus mineur sans tuteur
+    Étant donné le contexte métier suivant
+      | age | 17 |
+    Quand la commande "profile" est exécutée
+    Alors les observations métier sont
+      | error | GUARDIAN_REQUIRED |
+      | unchanged | true |
+
+  Scénario: Refus sans session
+    Étant donné le contexte métier suivant
+      | role | VISITOR |
+    Quand la commande "profile" est exécutée
+    Alors les observations métier sont
+      | error | UNAUTHENTICATED |
+      | unchanged | true |
+
+  Scénario: Correction vers minorité avec preuve
+    Étant donné le contexte métier suivant
+      | age | 17 |
+      | provideWaiver | true |
+      | guardian | true |
+    Quand la commande "profile" est exécutée
+    Alors les observations métier sont
+      | memberVersion | 1 |
+      | guardianProof | true |

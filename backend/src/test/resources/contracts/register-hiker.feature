@@ -1,40 +1,143 @@
 # language: fr
 @UC02 @registerHiker
-Fonctionnalité: Contrat initial de registerHiker
+Fonctionnalité: Contrat exécutable de registerHiker
   Interface: RegisterHiker; requête: RegisterHikerQuery.
-  Horloge et identité sont contrôlées par le contexte serveur.
+  Les fixtures sont explicites et toutes les observations interrogent le domaine réel.
 
-  Plan du scénario: Décharge conforme à l'âge
-    Étant donné une invitation valide non consommée et un courriel unique
-    Et un profil complet dont l'âge local est <âge> ans
-    Et une décharge versionnée acceptée et <preuve>
-    Quand le visiteur soumet son enregistrement
-    Alors <résultat>
+  Scénario: Décharge âge 18, tuteur False
+    Étant donné le contexte métier suivant
+      | role | VISITOR |
+      | age | 18 |
+      | guardian | false |
+    Quand la commande "register" est exécutée
+    Alors les observations métier sont
+      | error | NONE |
+      | membersAdded | 1 |
+      | invitationConsumed | true |
+      | factoryMember | 1 |
+      | eventKind | MemberRegistered |
+      | passwordProtected | true |
 
-    Exemples:
-      | âge | preuve                                      | résultat                                      |
-      | 18  | aucune preuve de tuteur                      | un compte actif est créé et le code consommé   |
-      | 17  | un tuteur nommé ayant accepté                | un compte actif est créé et le code consommé   |
-      | 17  | aucune preuve de tuteur                      | la demande est refusée sans consommer le code  |
+  Scénario: Décharge âge 17, tuteur True
+    Étant donné le contexte métier suivant
+      | role | VISITOR |
+      | age | 17 |
+      | guardian | true |
+    Quand la commande "register" est exécutée
+    Alors les observations métier sont
+      | error | NONE |
+      | membersAdded | 1 |
+      | invitationConsumed | true |
+      | factoryMember | 1 |
+      | eventKind | MemberRegistered |
+      | passwordProtected | true |
 
-  Plan du scénario: Rejet sans création partielle
-    Étant donné une demande d'enregistrement avec <défaut>
-    Quand le visiteur soumet son enregistrement
-    Alors aucun compte n'est créé
-    Et aucune invitation supplémentaire n'est consommée
+  Scénario: Décharge âge 17, tuteur False
+    Étant donné le contexte métier suivant
+      | role | VISITOR |
+      | age | 17 |
+      | guardian | false |
+    Quand la commande "register" est exécutée
+    Alors les observations métier sont
+      | error | GUARDIAN_REQUIRED |
+      | unchanged | true |
 
-    Exemples:
-      | défaut                       |
-      | un code déjà consommé        |
-      | un code inconnu              |
-      | un code expiré               |
-      | un courriel déjà enregistré  |
-      | une naissance future         |
-      | une décharge non acceptée    |
-      | un téléphone manquant        |
+  Scénario: Refus invitation inconnue
+    Étant donné le contexte métier suivant
+      | role | VISITOR |
+      | invitation | absent |
+    Quand la commande "register" est exécutée
+    Alors les observations métier sont
+      | error | INVALID_INVITATION |
+      | unchanged | true |
 
-  Scénario: Course sur une invitation et reprise du même appel
-    Étant donné deux demandes concurrentes pour une même invitation valide
-    Quand les deux enregistrements sont soumis puis la demande gagnante est rejouée avec sa clé
-    Alors un seul compte est créé et une seule invitation est consommée
-    Et le mot de passe n'apparaît dans aucun journal
+  Scénario: Refus invitation consommée
+    Étant donné le contexte métier suivant
+      | role | VISITOR |
+      | consumedInvitation | true |
+    Quand la commande "register" est exécutée
+    Alors les observations métier sont
+      | error | INVALID_INVITATION |
+      | unchanged | true |
+
+  Scénario: Refus invitation expirée
+    Étant donné le contexte métier suivant
+      | role | VISITOR |
+      | expiredInvitation | true |
+    Quand la commande "register" est exécutée
+    Alors les observations métier sont
+      | error | INVALID_INVITATION |
+      | unchanged | true |
+
+  Scénario: Refus courriel dupliqué
+    Étant donné le contexte métier suivant
+      | role | VISITOR |
+      | duplicateEmail | true |
+    Quand la commande "register" est exécutée
+    Alors les observations métier sont
+      | error | DUPLICATE_EMAIL |
+      | unchanged | true |
+
+  Scénario: Refus naissance future
+    Étant donné le contexte métier suivant
+      | role | VISITOR |
+      | futureBirth | true |
+    Quand la commande "register" est exécutée
+    Alors les observations métier sont
+      | error | INVALID_BIRTH |
+      | unchanged | true |
+
+  Scénario: Refus décharge refusée
+    Étant donné le contexte métier suivant
+      | role | VISITOR |
+      | waiver | false |
+    Quand la commande "register" est exécutée
+    Alors les observations métier sont
+      | error | WAIVER_REQUIRED |
+      | unchanged | true |
+
+  Scénario: Refus téléphone absent
+    Étant donné le contexte métier suivant
+      | role | VISITOR |
+      | phone |  |
+    Quand la commande "register" est exécutée
+    Alors les observations métier sont
+      | error | INVALID_PROFILE |
+      | unchanged | true |
+
+  Scénario: Refus courriel invalide
+    Étant donné le contexte métier suivant
+      | role | VISITOR |
+      | email | invalid |
+    Quand la commande "register" est exécutée
+    Alors les observations métier sont
+      | error | INVALID_EMAIL |
+      | unchanged | true |
+
+  Scénario: Refus échec émetteur
+    Étant donné le contexte métier suivant
+      | role | VISITOR |
+      | failPublish | true |
+    Quand la commande "register" est exécutée
+    Alors les observations métier sont
+      | error | PUBLISH_FAILED |
+      | unchanged | true |
+
+  Scénario: Rejeu sans seconde consommation
+    Étant donné le contexte métier suivant
+      | role | VISITOR |
+      | replay | true |
+    Quand la commande "register" est exécutée
+    Alors les observations métier sont
+      | membersAdded | 1 |
+      | invitationConsumed | true |
+      | factoryMember | 1 |
+      | passwordProtected | true |
+
+  Scénario: Course sur une invitation
+    Étant donné le contexte métier suivant
+      | role | VISITOR |
+    Quand deux visiteurs utilisent simultanément la même invitation
+    Alors les observations métier sont
+      | membersAdded | 1 |
+      | invitationConsumed | true |

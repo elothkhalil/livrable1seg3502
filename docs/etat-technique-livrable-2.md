@@ -1,58 +1,50 @@
-# État technique - livrable 2
+# Validation du livrable 2
 
-Date : 9 décembre 2026. Branche de préparation : `livrable2`.
+Date : 9 décembre 2026.
 
-## Changements réalisés
+## Résultats locaux
 
-- Conservation du domaine initial, des interfaces et des 11 fichiers de contrats du livrable 1; aucune nouvelle conception tactique n’a été inventée.
-- Ajout d’un projet Gradle racine qui inclut `backend` et expose la commande demandée `./gradlew test`.
-- Ajout du wrapper Gradle 8.12 (scripts Unix/Windows, JAR et propriétés); la distribution téléchargée est vérifiée par une somme SHA-256 épinglée.
-- Ajout de la suite JUnit Platform `RunContractsTest`, sélectionnant les ressources `contracts` et le moteur Cucumber. Les scénarios ne sont pas exécutés une deuxième fois par découverte directe du moteur.
-- Tests isolés du lancement Spring Boot; `cucumber-spring` n’est pas nécessaire tant que les étapes n’utilisent pas de contexte Spring. Le backend reste un projet Kotlin/Spring Boot.
-- Rapports HTML, JSON et JUnit; absence de publication des rapports vers un service Cucumber externe.
-- Workflow GitHub Actions `Contrats CAR-HMS`, uniquement manuel, limité à 15 minutes, permissions de lecture du dépôt et conservation des rapports en cas d’échec.
-- Document Markdown distinct avec rubriques administratives, sections de conception non remplies et déclaration réelle d’assistance IA.
-
-## Résultats locaux observés
-
-Environnement : Eclipse Temurin 17.0.21.1+2 et Gradle 8.12. Java 17 a été téléchargé temporairement depuis la distribution officielle Adoptium et son archive vérifiée; ce JDK n’est pas inclus dans le dépôt.
-
-Commande exécutée depuis la racine du dépôt :
+Commande exécutée depuis la racine avec Eclipse Temurin 17.0.21.1+2 et Gradle 8.12 :
 
 ```sh
 ./gradlew test --no-daemon --console=plain
 ```
 
-| Vérification | Résultat |
+| Vérification | Résultat observé |
 | --- | --- |
-| Génération du wrapper | Réussite |
-| Compilation Kotlin du backend | Réussite |
-| Compilation du lanceur de tests | Réussite |
-| Découverte des scénarios Cucumber | 101 scénarios |
-| Scénarios réussis | 0 |
-| Scénarios en échec | 101, tous avec `UndefinedStepException` |
-| Vérification structurelle du livrable 1 | Réussite des 51 contrôles existants |
-| Vérification des espaces et conflits (`git diff --check`) | Réussite |
+| Compilation Kotlin principale et des tests | Réussite |
+| Contrats Cucumber | 119 scénarios, 0 échec, 0 ignoré |
+| Tests complémentaires JUnit | 4 tests, 0 échec, 0 ignoré |
+| Diagrammes du document | 7 diagrammes de classes, 22 de séquence et 1 d’états; syntaxe des 30 blocs validée avec Mermaid 11.4.1 |
+| Contrats du livrable 1 | Originaux conservés dans `docs/contrats-livrable-1`; nouvelle écriture explicite dans les ressources de test |
+| Vérification structurelle des interfaces et DTO | `python3 tools/verify.py` |
 
-Les métriques sont conservées dans [`validation-initiale.json`](validation-initiale.json). Les rapports détaillés de l’exécution locale sont générés sous `backend/build/` et ne sont pas versionnés. Une machine qui relance la suite peut les reproduire.
+Les métriques de l’exécution sont dans [`validation-finale.json`](validation-finale.json). Les rapports détaillés sont produits dans `backend/build/reports/` et `backend/build/test-results/`; ils ne sont pas versionnés.
 
-**Interprétation :** la chaîne compile et lance réellement les contrats; les étapes, stubs, façades et objets du domaine requis pour le livrable 2 ne sont pas encore implémentés. Les scénarios en échec ne sont pas remplacés par de faux succès et ne sont pas masqués par `ignoreFailures` ou `continue-on-error`.
+Les tests exécutent réellement `CairnApplication`, les façades et les entités. Les définitions d’étapes ne substituent pas un résultat prédéfini à la commande. Les doubles remplacent exclusivement les fabriques, dépôts, contexte d’appel, horloge, bus d’événements et services externes. Ils permettent notamment de vérifier le retour à l’état antérieur si un événement ne peut pas être publié.
 
-## Ce qui reste indispensable
+## Couverture des risques
 
-1. Conception tactique de l’équipe : hypothèses/décisions, diagrammes de classes de chaque sous-domaine, agrégats/racines, multiplicités et références entre agrégats.
-2. Diagrammes de séquence niveaux 1 et 2 des neuf cas d’utilisation concernés; collaborations, fabriques, dépôts, façades et événements à définir par l’équipe.
-3. Implémentation Kotlin conforme à cette conception : entités, objets-valeurs, événements, services, interfaces des fabriques/dépôts, façades et services applicatifs.
-4. Définitions d’étapes et stubs conformes à cette conception; exécution effective de tous les contrats sans étape manquante et avec assertions métier.
-5. Pour le bonus, workflow disponible sur la branche par défaut **avant l’implémentation**; première exécution où les étapes et stubs compilent mais tous les contrats échouent face à des cas d’utilisation non implémentés, puis exécution verte. Les liens doivent être conservés dans le document. Le diagnostic local actuel à étapes absentes ne remplit pas cette exigence.
-6. Nom d’utilisateur GitHub de Mohamed Khalil Mehdaoui, contributions réelles au livrable 2 et références effectivement utilisées par l’équipe.
-7. Vérification de l’échéance et de l’attribution du dépôt avec le cours : le PDF mentionne « Dimanche 4 Décembre », alors que le 4 décembre 2026 est un vendredi. Aucune nouvelle échéance n’est déduite de cette contradiction.
+- Deux demandes simultanées sur la dernière place et double retrait simultané, avec barrière de synchronisation et deux threads.
+- Invitation à usage unique sous concurrence, rejeu idempotent et rejet d’une même clé avec contenu différent.
+- Capacité, inscriptions en attente et promotion FIFO avec revalidation des membres devenus inadmissibles.
+- Bornes des dates, échéance déjà atteinte avant l’ordonnanceur, certification à l’expiration et calendrier saisonnier traversant le nouvel an.
+- Mineurs, preuve du tuteur, unicité du courriel normalisé, profil, permissions administratives et versions obsolètes.
+- Consultation publique sans données privées et tri réel de plusieurs événements.
+- Rappels, pluie/neige, météo inaccessible, panne et reprise courriel, déduplication et annulation avant remise.
+- Statistiques sans présences réelles, période vide/inversée et conservation de l’effectif figé d’une randonnée terminée.
 
-## Workflow et branche par défaut
+## Intégration continue
 
-Le workflow est préparé sur la branche de travail et n’est pas déclenché par les pushes. GitHub n’expose normalement son bouton manuel qu’après sa présence sur la branche par défaut; il faudra l’y intégrer avant les preuves exigées pour le bonus. Aucune exécution distante échouée ou réussie n’est revendiquée à ce stade, et aucun échec de contrat n’a été supprimé.
+Le workflow **Contrats CAR-HMS** se déclenche uniquement via `workflow_dispatch`, s’exécute sous Java 17, expire après 15 minutes et conserve les rapports 90 jours même si le job échoue. Il est installé sur `main` et n’est pas déclenché à chaque push.
 
-## Références techniques consultées
+- [Première exécution distante conservée](https://github.com/elothkhalil/livrable1seg3502/actions/runs/48305624277) : échec avec étapes non définies, au stade de l’infrastructure initiale.
+- Exécution de validation de l’implémentation : lien ajouté après son résultat effectif.
 
-- [Cucumber JUnit Platform Engine 7.20.1](https://github.com/cucumber/cucumber-jvm/blob/v7.20.1/cucumber-junit-platform-engine/README.md) : découverte par suite JUnit et configuration des contrats.
-- [Somme officielle Gradle 8.12](https://services.gradle.org/distributions/gradle-8.12-bin.zip.sha256) : vérification de la distribution du wrapper.
+**Limite du bonus :** le premier échec distant à étapes absentes ne remplit pas la preuve exigée d’étapes et stubs compilants face à des réalisations de cas d’utilisation vides. Il est conservé pour la traçabilité; aucun bonus TDD n’est revendiqué sur cette base et aucun historique d’exécution n’est fabriqué ou supprimé.
+
+## Limites et vérifications de remise
+
+Les ports de production restent sans implémentation, conformément au périmètre du livrable 2 : pas de persistance réelle, pas de transport réseau réel ni de hachage de production. Les garanties transactionnelles et de concurrence sont vérifiées sur des doubles; les futures bases de données et les reprises réseau devront préserver ces garanties. La livraison exactement une fois d’un courriel chez un fournisseur externe n’est pas démontrée.
+
+L’équipe doit vérifier le nom d’utilisateur GitHub du second membre et confirmer que le tableau de responsabilités correspond à ses contributions effectivement réalisées. Le PDF de consignes mentionne « Dimanche 4 Décembre » alors que le 4 décembre 2026 est un vendredi; la date applicable doit être confirmée auprès du cours.

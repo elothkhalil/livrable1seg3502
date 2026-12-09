@@ -1,34 +1,42 @@
-# CAR-HMS - Livrable 1 : domaine initial
+# CAR-HMS - Domaine et contrats
 
-SEG 3102 · Automne 2026 · Équipe CAR-HMS
+SEG 3502 - Automne 2026. Système de gestion des événements de randonnée du Club Cairn.
 
-## Contenu
-- `rapport/Livrable1_CAR-HMS.pdf` : rapport du livrable.
-- `rapport/Livrable1_CAR-HMS.md` : version texte du rapport.
-- `rapport/contexte.svg` : diagramme de contexte.
-- `backend/src/main/kotlin/ca/cairn/carhms/domain/` : 7 sous-domaines, chacun avec un README.
-- `backend/src/main/kotlin/ca/cairn/carhms/application/usecases/` : 9 interfaces, 11 commandes.
-- `backend/src/main/kotlin/ca/cairn/carhms/application/dtos/queries/` : DTO de requête.
-- `backend/src/test/resources/contracts/` : 11 contrats Cucumber en français.
-- `tools/verify.py` : contrôle de cohérence entre commandes, DTO et contrats.
+## Documents
 
-## Vérification
-`python3 tools/verify.py`
+- [Livrable 2 : domaine et réalisations](docs/livrable-2.md) : hypothèses, agrégats, 7 diagrammes de classes et 22 diagrammes de séquence.
+- [Validation et intégration continue](docs/etat-technique-livrable-2.md) : résultats mesurés et liens des exécutions.
+- [Livrable 1](rapport/Livrable1_CAR-HMS.pdf) : document initial conservé.
+- [Contrats initiaux archivés](docs/contrats-livrable-1/) : prose du livrable 1 avant leur précision pour l’exécution.
 
-Compilation (JDK 17 et Gradle) : `cd backend` puis `gradle compileKotlin`.
+## Exécution
 
-Les contrats sont des spécifications initiales : aucune définition de pas Cucumber ni logique métier n'est incluse à cette étape.
-
-## Préparation du livrable 2
-
-Le document distinct est dans [`docs/livrable-2.md`](docs/livrable-2.md). Il indique explicitement les parties de conception restant à réaliser par l’équipe et déclare l’aide de l’IA pour l’infrastructure.
-
-Avec Java 17 installé, lancer depuis la racine :
+Prérequis : JDK 17. Le wrapper télécharge Gradle 8.12 et vérifie sa somme SHA-256.
 
 ```sh
 ./gradlew test --no-daemon --console=plain
 ```
 
-Le lanceur découvre les contrats du livrable 1. Tant que leurs étapes et l’implémentation conforme à la conception de l’équipe ne sont pas ajoutées, l’exécution doit échouer : il ne s’agit pas d’un domaine terminé. Les rapports se trouvent dans `backend/build/reports/tests/test/` et `backend/build/reports/cucumber/`.
+Les 11 fonctionnalités Cucumber exécutent les commandes applicatives; les tests JUnit complémentaires couvrent les projections historiques et les saisons. Aucun service réseau, base de données ou serveur Spring n’est nécessaire à ces tests.
 
-Le workflow `.github/workflows/contracts.yml` est déclenché uniquement manuellement et expire après 15 minutes. Voir l’état exact des validations dans [`docs/etat-technique-livrable-2.md`](docs/etat-technique-livrable-2.md).
+Rapports générés :
+
+- `backend/build/reports/tests/test/index.html`
+- `backend/build/reports/cucumber/contracts.html`
+- `backend/build/reports/cucumber/contracts.json`
+- `backend/build/test-results/`
+
+## Structure
+
+- `backend/src/main/kotlin/ca/cairn/carhms/domain/` : 7 sous-domaines, entités, objets-valeurs, façades et interfaces de fabriques/dépôts.
+- `domain/Domain.kt` : noyau commun des erreurs et événements; pas un sous-domaine supplémentaire.
+- `application/usecases/implementation/CairnApplication.kt` : implémentation des 9 interfaces et 11 commandes.
+- `application/services/` : ports de transaction, idempotence, météo, courriel et hachage.
+- `backend/src/test/kotlin/` : étapes, fabriques et dépôts en mémoire, contexte par thread, transaction avec restauration et tests complémentaires.
+- `backend/src/test/resources/contracts/` : contrats exécutables avec fixtures et observations explicites.
+
+Les fabriques et dépôts de production restent des interfaces : leurs implémentations réelles relèvent du livrable 3. Le hacheur des tests est explicitement un stub, pas un dispositif de stockage sécurisé pour la production.
+
+## Intégration continue
+
+Le workflow **Contrats CAR-HMS** se lance manuellement depuis l’onglet Actions; aucun déclenchement à chaque push. Il utilise Java 17, expire après 15 minutes et conserve les rapports pendant 90 jours, y compris après un échec. Les preuves disponibles et leurs limites sont détaillées dans le document de validation.

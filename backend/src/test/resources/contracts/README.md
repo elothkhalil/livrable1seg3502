@@ -1,11 +1,9 @@
-# Contrats initiaux
+# Contrats exécutables
 
-Une fonctionnalité par commande (11), couvrant 9 interfaces et 9 cas d’utilisation. UC03, UC04 et UC12 sont exclus du code par les consignes mais analysés dans le rapport. UC07 donne lieu à trois commandes avec permissions différentes.
+Les onze fonctionnalités couvrent les onze commandes applicatives. Elles exécutent la classe `CairnApplication` et ses façades au moyen des définitions d’étapes dans `src/test/kotlin/ca/cairn/carhms/contracts/steps`.
 
-Les scénarios Gherkin sont des **spécifications initiales**. Aucune définition de pas ni exécution fonctionnelle n’est fournie à cette étape; le projet contient seulement la classe d’application Spring Boot et les dépendances Cucumber prévues. Les tables « défaut/condition » représentent des fixtures isolées et autrement valides, sauf indication contraire.
+Les tables de contexte décrivent les fixtures; les observations interrogent l’état effectivement produit par le domaine. Un rejet est vérifié par comparaison à l’instantané antérieur des agrégats, comptes, invitations, événements, notifications et registre des requêtes. Les cellules vides sont conservées comme des chaînes vides pour vérifier les champs obligatoires.
 
-Les horloges sont injectées côté serveur. Les instants utilisent UTC; les dates de naissance, saisons et certificats sont évaluées dans America/Toronto. Les identifiants d’acteur et l’heure d’appel ne proviennent jamais du DTO utilisateur. Les clés requestId sont liées à l’acteur et à la commande; rejouer avec une charge différente est rejeté.
+Les fabriques, dépôts et services externes sont des doubles de test. Les scénarios de concurrence utilisent deux threads et une barrière. Les tests ne remplacent pas les commandes par des réponses prédéfinies.
 
-Un rejet doit laisser l’état métier intact. Les notifications sont des intentions durables validées avec l’opération métier. La garantie est la déduplication logique locale; une livraison exactement une fois chez un fournisseur externe ne peut pas être garantie sans son concours.
-
-Les interfaces Unit signalent une violation par une erreur applicative typée à définir à l’implémentation; aucun code HTTP n’est imposé par le modèle initial. Les commandes de fermeture et de rappel sont réservées à SYSTEM.
+Depuis la racine, avec JDK 17 : `./gradlew test`. Les contrats initiaux du livrable 1 sont conservés dans `docs/contrats-livrable-1`; les modifications rendent leurs fixtures et résultats observables sans dépendre d’une interface Web.
