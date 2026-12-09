@@ -18,9 +18,18 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("io.cucumber:cucumber-java:7.20.1")
     testImplementation("io.cucumber:cucumber-junit-platform-engine:7.20.1")
-    testImplementation("io.cucumber:cucumber-spring:7.20.1")
     testImplementation("org.junit.platform:junit-platform-suite")
 }
 
-tasks.withType<Test> { useJUnitPlatform() }
-// Initial feature contracts are specifications, not yet bound to step definitions.
+tasks.withType<Test> {
+    useJUnitPlatform {
+        // The suite engine delegates to Cucumber; avoid root-engine double discovery.
+        includeEngines("junit-platform-suite")
+    }
+    workingDir = projectDir
+    testLogging {
+        events("failed", "skipped")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.SHORT
+    }
+}
+// Steps, stubs and domain implementations will follow the team's approved design.
