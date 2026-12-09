@@ -20,5 +20,10 @@
     }
   ],
   "total_tests": 123,
-  "mermaid_diagrams_parsed": 30
+  "mermaid_diagrams_parsed": 30,
+  "github_actions": {
+    "url": "https://github.com/elothkhalil/livrable1seg3502/actions/runs/48307364948",
+    "commit": "c42aca8ed96e7989631bbabd81585509eaace684",
+    "conclusion": "success"
+  }
 }
