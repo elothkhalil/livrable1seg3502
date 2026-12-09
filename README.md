@@ -18,3 +18,17 @@ SEG 3102 · Automne 2026 · Équipe CAR-HMS
 Compilation (JDK 17 et Gradle) : `cd backend` puis `gradle compileKotlin`.
 
 Les contrats sont des spécifications initiales : aucune définition de pas Cucumber ni logique métier n'est incluse à cette étape.
+
+## Préparation du livrable 2
+
+Le document distinct est dans [`docs/livrable-2.md`](docs/livrable-2.md). Il indique explicitement les parties de conception restant à réaliser par l’équipe et déclare l’aide de l’IA pour l’infrastructure.
+
+Avec Java 17 installé, lancer depuis la racine :
+
+```sh
+./gradlew test --no-daemon --console=plain
+```
+
+Le lanceur découvre les contrats du livrable 1. Tant que leurs étapes et l’implémentation conforme à la conception de l’équipe ne sont pas ajoutées, l’exécution doit échouer : il ne s’agit pas d’un domaine terminé. Les rapports se trouvent dans `backend/build/reports/tests/test/` et `backend/build/reports/cucumber/`.
+
+Le workflow `.github/workflows/contracts.yml` est déclenché uniquement manuellement et expire après 15 minutes. Voir l’état exact des validations dans [`docs/etat-technique-livrable-2.md`](docs/etat-technique-livrable-2.md).
